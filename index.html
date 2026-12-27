@@ -594,11 +594,41 @@ function compose(g){
  // behind the duffle: the lining inside the hood and between the skirts, only where nothing else is
  if(S.heavy[0]==='duffle'&&!custom['heavy:duffle']){const h=shade(C[S.heavy[1]||'camel'][1],.72);q.globalCompositeOperation='destination-over';
   P(q,'M396 200H471L476 214L478 280H389L391 214Z',h,null);Ln(q,'M416 806H446',INK,2);P(q,'M425 672L433 694L440 747L447 806H415L420 747Z',h,null);q.globalCompositeOperation='source-over';}
+ const sheet=cache.sheet||(cache.sheet=body.getContext('2d').getImageData(0,0,W,H).data);
+ const bare=(o,j,i)=>o[j+3]<200||(o[j]===sheet[i]&&o[j+1]===sheet[i+1]&&o[j+2]===sheet[i+2]&&Math.min(o[j],o[j+1],o[j+2])>232);
  // no slivers of white paper between the neck and a standing collar
  if(over){const d=q.getImageData(372,150,121,170),o=d.data,w=121;
   for(let y=0;y<170;y++)for(const dir of[1,-1]){let run=[];
-   for(let x=60;x>=0&&x<w;x+=dir){const j=(y*w+x)*4;if(o[j+3]<200)run.push(j);else{if(run.length&&run.length<=9&&Math.abs(x-60)>24)for(const k of run){const a=o[k+3]/255;o[k]=o[k]*a+45*(1-a);o[k+1]=o[k+1]*a+34*(1-a);o[k+2]=o[k+2]*a+32*(1-a);o[k+3]=255}run=[]}}}
+   for(let x=60;x>=0&&x<w;x+=dir){const j=(y*w+x)*4;if(bare(o,j,((y+150)*W+x+372)*4))run.push(j);else{if(run.length&&run.length<=9&&Math.abs(x-60)>24)for(const k of run){const a=o[k+3]<200?o[k+3]/255:0;o[k]=o[k]*a+45*(1-a);o[k+1]=o[k+1]*a+34*(1-a);o[k+2]=o[k+2]*a+32*(1-a);o[k+3]=255}run=[]}}}
   q.putImageData(d,372,150)}
+ // between the wrist and the body: the hip of the trousers carries on behind the arm, in its shade
+ if(over){const read=c=>c.getContext('2d').getImageData(0,0,W,H).data;
+  const pd=read(layer('pants',S.pants[0],()=>pantsArt(it('pants'),S.pants[1]))),jd=read(over),hd=read(hands());
+  const d=q.getImageData(0,0,W,H),o=d.data;
+  const cloth=[];for(let y=590;y<640;y+=3)for(let x=380;x<485;x+=3){const i=(y*W+x)*4;if(pd[i+3]>250)cloth.push([pd[i],pd[i+1],pd[i+2]])}
+  cloth.sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2]);const fill=(cloth[cloth.length>>1]||[60,55,50]).map(v=>v*.7);
+  const paint=j=>{o[j]=fill[0];o[j+1]=fill[1];o[j+2]=fill[2];o[j+3]=255};
+  for(const[from,dir]of[[374,-1],[490,1]])for(let y=440;y<640;y++){
+   const at=(a,x)=>a[(y*W+x)*4+3];
+   const solid=(x0,y)=>{let l=x0,r=x0;while(l>x0-60&&jd[(y*W+l-1)*4+3]>=128)l--;while(r<x0+60&&jd[(y*W+r+1)*4+3]>=128)r++;return r-l};
+   if(at(jd,from)>=128&&jd[((y+9)*W+from)*4+3]>=128&&solid(from,y)>=42){ // (not a hanging belt end)
+    // the see-through wedge between the jacket body and its own sleeve or the wrist
+    let x=from;while(Math.abs(x-from)<90&&at(jd,x+dir)>=128)x+=dir;
+    let n=0;while(n<=40&&at(jd,x+dir*(n+1))<128&&at(hd,x+dir*(n+1))<128)n++;
+    if(n&&n<=40){for(let k=1;k<=n;k++)paint((y*W+x+dir*k)*4);
+     for(const k of[-1,0,n+1,n+2]){const j=(y*W+x+dir*k)*4;if(Math.min(o[j],o[j+1],o[j+2])>150&&at(hd,x+dir*k)<250)paint(j)}}}
+   if(y>=520){ // paper showing between the trousers and the inside of the hand
+    let x=from,m=0;while(m<90&&at(hd,x)<128&&!(Math.abs(x-427)>80&&at(jd,x)>=128)){x+=dir;m++}
+    if(m>=90)continue;
+    let n=0;while(n<=16&&bare(o,(y*W+x-dir*(n+1))*4,(y*W+x-dir*(n+1))*4))n++;
+    if(n<=16)for(let k=0;k<=n+1;k++){const p=x-dir*k,j=(y*W+p)*4;if(bare(o,j,j)||(at(hd,p)<200&&Math.min(o[j],o[j+1],o[j+2])>190))paint(j)}}}
+  // leftover ticks of paper along the same sides (not the loop between thumb and fingers)
+  const hand=p=>hd[p*4+3]>=128&&jd[p*4+3]<128;
+  for(let y=470;y<605;y++)for(const[x0,x1]of[[296,372],[482,562]])for(let x=x0;x<x1;x++){
+   const B=x=>{const j=(y*W+x)*4;return bare(o,j,j)};if(!B(x)||B(x-1))continue;
+   let n=1;while(n<=18&&B(x+n))n++;
+   if(n<=18&&!(hand(y*W+x-1)&&hand(y*W+x+n)))for(let k=0;k<n;k++)paint((y*W+x+k)*4);x+=n}
+  q.putImageData(d,0,0)}
  if(S.heavy[0]==='m65'&&outerImg.m65&&!custom['heavy:m65']){
   // the parka hangs behind the hands, the cuffs stay in front of them
   const h=cache.hands2||(cache.hands2=(()=>{const c=cv(),g=c.getContext('2d');g.drawImage(hands(),0,0);const d=g.getImageData(0,0,W,H),o=d.data;for(let j=0;j<o.length;j+=4){const lo=Math.min(o[j],o[j+1],o[j+2]),hi=Math.max(o[j],o[j+1],o[j+2]);if((lo>165&&hi-lo<42)||(lo>95&&hi-lo<30))o[j+3]=0}g.putImageData(d,0,0);return c})());

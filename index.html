@@ -186,7 +186,7 @@ function underCoat(over,id,key){
  // above the chest: only inside the jacket's own shoulders, plus the neck opening
  const wide=id==='turtle',crew=['knit','tee','stripe'].includes(id),nl=wide?381:397,nr=wide?478:465;
  if(wide)g.fill(new Path2D(NECK));
- for(let y=crew?248:wide?300:150;y<420;y++){let l=300,r=560;while(l<r&&!on(l,y))l++;while(r>l&&!on(r,y))r--;
+ for(let y=crew?248:wide?250:150;y<420;y++){let l=300,r=560;while(l<r&&!on(l,y))l++;while(r>l&&!on(r,y))r--;
   const a0=r>l&&l<425?l+1:nl,a1=r>l&&r>437?r-1:nr;g.fillRect(a0,y,a1-a0,1)}
  for(let y=420;y<hem;y++){let l=338,r=522;
   if(on(365,y)){let x=365;while(x>338&&on(x-1,y))x--;l=x}
@@ -196,6 +196,29 @@ function underCoat(over,id,key){
  g.globalCompositeOperation='destination-out';
  for(let x=338;x<=522;x++){const v=low[x-338];if(v>hem-30&&v<hem)g.fillRect(x,v-1,1,hem-v+2)}
  return cache[key]=c}
+// the jacket drawings brought along bits of the model they were drawn on: neck skin beside the collar,
+// and a white tee edge along the opening. Take them off so that whatever is worn underneath shows there
+function cleanJacket(c,id){
+ if(id==='duffle')return;
+ const g=c.getContext('2d'),d=g.getImageData(0,0,W,H),o=d.data;
+ // eat inwards from the see-through opening, only as far as the leftover colour goes
+ const peel=(x0,x1,y0,y1,depth,hit)=>{let edge=[];
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*W+x;if(o[i*4+3]<100&&[i-1,i+1,i-W,i+W].some(n=>o[n*4+3]>=100))edge.push(i)}
+  for(let step=0;step<depth&&edge.length;step++){const next=[];
+   for(const i of edge)for(const n of[i-1,i+1,i-W,i+W,i-W-1,i-W+1,i+W-1,i+W+1]){const j=n*4,x=n%W,y=n/W|0;if(o[j+3]<20||x<x0||x>=x1||y<y0||y>=y1)continue;
+    if(hit(o[j],o[j+1],o[j+2])){o[j+3]=0;next.push(n)}}
+   edge=next}};
+ // neck skin (the fur and leather collars of these two are too close to it in colour, and have none of it)
+ if(id!=='western'&&id!=='gobi'){const fur=['g1','n2b','deck','sports'].includes(id);
+  peel(fur?390:378,fur?476:488,150,332,14,(r,G,b)=>r>130&&r-G>18&&r-G>=G-b-4&&(r*3+G*6+b)/10>108)}
+ // the white tee
+ const floor={double:185,single:170,sports:185,cotton:180,g1:195,a2:195,l2b:195,harr:190,deck:170,m65:195,d1:200,d2:200}[id];
+ if(floor){const pale=f=>(r,G,b)=>{const lo=Math.min(r,G,b);return lo>f&&Math.max(r,G,b)-lo<48};
+  peel(370,496,200,680,8,pale(floor));
+  if(['double','single','cotton','deck','sports','d1','d2'].includes(id))peel(370,496,200,680,2,pale(135))}
+ // the last brown rim of that skin, on the jackets that have no brown of their own
+ if(['double','single','a2','cotton','d1','d2','harr','m65','l2b'].includes(id))for(let y=225;y<300;y++)for(let x=378;x<488;x++){const j=(y*W+x)*4;if(o[j+3]&&o[j]>34&&o[j]-o[j+2]>16&&o[j]-o[j+1]>8){o[j]=28;o[j+1]=24;o[j+2]=24}}
+ g.putImageData(d,0,0)}
 // fill small see-through spots that are closed in on all sides
 function plugHoles(c,col){
  const g=c.getContext('2d'),d=g.getImageData(0,0,W,H),o=d.data,seen=new Uint8Array(W*H),t=rgb(col);
@@ -540,12 +563,15 @@ function compose(g){
  const mid=S.outer[0]!=='none'&&layer('outer',S.outer[0],()=>outerArt(it('outer'),S.outer[1]));
  const top=S.heavy[0]!=='none'&&layer('heavy',S.heavy[0],()=>outerArt(it('heavy'),S.heavy[1]));
  const over=top||mid;
+ {const k=top?'heavy':'outer',id=S[k][0];if(over&&!over.cleaned&&!custom[k+':'+id]){cleanJacket(over,id);over.cleaned=1}}
  if(over&&(top?S.heavy[0]:S.outer[0])==='d3'&&!over.plugged){plugHoles(over,'#d9d4c8');over.plugged=1}
  const inn=layer('inner',S.inner[0],()=>innerArt(it('inner'),S.inner[1])); let inShow=inn;
  if(over){inShow=cv();const g=inShow.getContext('2d');g.drawImage(inn,0,0);g.globalCompositeOperation='destination-in';
   g.drawImage(underCoat(over,S.inner[0],'uc'+(top?'h'+S.heavy:'o'+S.outer)+(custom[top?'heavy:'+S.heavy[0]:'outer:'+S.outer[0]]?'c':'')),0,0);
   // the turtleneck's collar gets its ink edge back where it was trimmed to the neck
-  if(S.inner[0]==='turtle'){g.globalCompositeOperation='source-atop';g.fillStyle=INK;g.strokeStyle=INK;g.lineWidth=4;g.stroke(new Path2D(NECK));g.globalCompositeOperation='source-over'}}
+  if(S.inner[0]==='turtle'){g.globalCompositeOperation='source-atop';g.fillStyle=INK;g.strokeStyle=INK;g.lineWidth=4;g.stroke(new Path2D(NECK));g.globalCompositeOperation='source-over';
+   // the shadow between collar and jacket, so that no speck of neck shows beside it
+   g.fillStyle=INK;g.fillRect(393,240,6,44);g.fillRect(465,240,6,44)}}
  q.save();if(coat()!=='none'){q.beginPath();if(outerImg[coat()])q.clip(new Path2D('M372 180H490V300H522V1152H338V300H372Z'));else{q.rect(338,0,184,H);q.clip()}}q.drawImage(inShow,0,0);q.restore();
  if(A.belt&&S.pants[0]!=='sweat'&&S.inner[0]!=='knit'&&S.inner[0]!=='polar'&&S.inner[0]!=='cardi'&&S.inner[0]!=='turtle'){
   const p=S.pants[0],w=!custom['pants:'+p]&&waistImg[p];
@@ -568,6 +594,11 @@ function compose(g){
  // behind the duffle: the lining inside the hood and between the skirts, only where nothing else is
  if(S.heavy[0]==='duffle'&&!custom['heavy:duffle']){const h=shade(C[S.heavy[1]||'camel'][1],.72);q.globalCompositeOperation='destination-over';
   P(q,'M396 200H471L476 214L478 280H389L391 214Z',h,null);Ln(q,'M416 806H446',INK,2);P(q,'M425 672L433 694L440 747L447 806H415L420 747Z',h,null);q.globalCompositeOperation='source-over';}
+ // no slivers of white paper between the neck and a standing collar
+ if(over){const d=q.getImageData(372,150,121,170),o=d.data,w=121;
+  for(let y=0;y<170;y++)for(const dir of[1,-1]){let run=[];
+   for(let x=60;x>=0&&x<w;x+=dir){const j=(y*w+x)*4;if(o[j+3]<200)run.push(j);else{if(run.length&&run.length<=9&&Math.abs(x-60)>24)for(const k of run){const a=o[k+3]/255;o[k]=o[k]*a+45*(1-a);o[k+1]=o[k+1]*a+34*(1-a);o[k+2]=o[k+2]*a+32*(1-a);o[k+3]=255}run=[]}}}
+  q.putImageData(d,372,150)}
  if(S.heavy[0]==='m65'&&outerImg.m65&&!custom['heavy:m65']){
   // the parka hangs behind the hands, the cuffs stay in front of them
   const h=cache.hands2||(cache.hands2=(()=>{const c=cv(),g=c.getContext('2d');g.drawImage(hands(),0,0);const d=g.getImageData(0,0,W,H),o=d.data;for(let j=0;j<o.length;j+=4){const lo=Math.min(o[j],o[j+1],o[j+2]),hi=Math.max(o[j],o[j+1],o[j+2]);if((lo>165&&hi-lo<42)||(lo>95&&hi-lo<30))o[j+3]=0}g.putImageData(d,0,0);return c})());

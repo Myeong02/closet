@@ -177,6 +177,32 @@ function turtleArt(color){
 // what of the inner may show under a jacket: nothing below its hem, nothing past the sides of its body
 // the turtleneck's collar as far as it can rise inside a jacket: its rim under the chin and its two sides
 const NECK='M398 301L398 233Q402 226 408 233Q432 249 456 233Q462 226 466 233L466 301';
+// the body of a jacket falls straight: widen the side panels so they drop plumb instead of drawing in at the hem
+function straighten(c,hc){const g=c.getContext('2d'),d=g.getImageData(0,0,W,H),o=d.data,src=o.slice(),hd=hc.getContext('2d').getImageData(0,0,W,H).data;
+ const al=(x,y)=>src[(y*W+x)*4+3];
+ for(const[pivot,from,dir,L0]of[[398,370,-1,331],[458,486,1,533]]){
+  const run=(y,x)=>{if(al(x,y)<128)return null;let n=0;while(n<90&&al(x+dir,y)>=128){x+=dir;n++}return n<90?x:null};
+  const found=[];let prev;
+  for(let y=500;y<655;y++){const e=run(y,from);if(e===null||Math.abs(e-from)>=70)continue;
+   let n=0;while(n<45&&al(e+dir*(n+1),y)<128)n++;if(n<1||n>=45)continue;
+   const inset=(L0-e)*dir;if(inset<-1||inset>24)continue;
+   if(prev!==undefined&&inset-prev>2.5)break;          // the hem has turned under
+   found.push([y,Math.max(0,inset)]);prev=inset}
+  if(!found.length)continue;
+  const first=found[0][0],last=found[found.length-1][0],raw=[];
+  for(let y=first,i=0,v=0;y<=last;y++){while(i<found.length&&found[i][0]<=y)v=Math.max(v,found[i++][1]);raw.push(v)}
+  const grow=y=>{if(y<first)return 0;const k=Math.min(y,last)-first;let s=0,n=0;for(let i=Math.max(0,k-3);i<=Math.min(raw.length-1,k+3);i++){s+=raw[i];n++}return s/n*Math.min(1,(y-first)/36)};   // eases in from the chest
+  for(let y=first;y<668;y++){const gr=grow(y);if(gr<.5)continue;
+   const e=run(y,al(pivot,y)>=128?pivot:from);if(e===null||Math.abs(e-pivot)>95)continue;
+   const eL=y>last?L0-dir*grow(last):e,k=Math.abs(pivot-eL)/(Math.abs(pivot-eL)+gr),end=pivot+(e+dir*2-pivot)/k;
+   let gap=false;
+   for(let x=pivot+dir;(end-x)*dir>=0&&Math.abs(x-pivot)<100;x+=dir){const j=(y*W+x)*4;
+    if((x-e)*dir>2){const a=al(x,y);if(a<128)gap=true;else if(gap)break;          // the sleeve stays in front
+     if(a<128&&hd[j+3]>=128)continue}
+    const sx=pivot+(x-pivot)*k,x0=Math.floor(sx),t=sx-x0,a=(y*W+x0)*4,b=a+4;
+    if((x-e)*dir>2&&src[a+3]*(1-t)+src[b+3]*t<src[j+3])continue;
+    for(let m=0;m<4;m++)o[j+m]=src[a+m]*(1-t)+src[b+m]*t}}}
+ g.putImageData(d,0,0)}
 function underCoat(over,id,key){
  key+=id;if(cache[key])return cache[key];
  const a=over.getContext('2d').getImageData(0,0,W,H).data,on=(x,y)=>a[(y*W+x)*4+3]>128;
@@ -563,7 +589,7 @@ function compose(g){
  const mid=S.outer[0]!=='none'&&layer('outer',S.outer[0],()=>outerArt(it('outer'),S.outer[1]));
  const top=S.heavy[0]!=='none'&&layer('heavy',S.heavy[0],()=>outerArt(it('heavy'),S.heavy[1]));
  const over=top||mid;
- {const k=top?'heavy':'outer',id=S[k][0];if(over&&!over.cleaned&&!custom[k+':'+id]){cleanJacket(over,id);over.cleaned=1}}
+ {const k=top?'heavy':'outer',id=S[k][0];if(over&&!over.cleaned&&!custom[k+':'+id]){cleanJacket(over,id);over.cleaned=1} if(over&&!over.straight&&!custom[k+':'+id]&&!['duffle','m65','cotton'].includes(id)){straighten(over,hands());over.straight=1}}
  if(over&&(top?S.heavy[0]:S.outer[0])==='d3'&&!over.plugged){plugHoles(over,'#d9d4c8');over.plugged=1}
  const inn=layer('inner',S.inner[0],()=>innerArt(it('inner'),S.inner[1])); let inShow=inn;
  if(over){inShow=cv();const g=inShow.getContext('2d');g.drawImage(inn,0,0);g.globalCompositeOperation='destination-in';
@@ -615,6 +641,7 @@ function compose(g){
     // the see-through wedge between the jacket body and its own sleeve or the wrist
     let x=from;while(Math.abs(x-from)<90&&at(jd,x+dir)>=128)x+=dir;
     let n=0;while(n<=40&&at(jd,x+dir*(n+1))<128&&at(hd,x+dir*(n+1))<128)n++;
+    if(jd[((y+9)*W+x-dir*3)*4+3]<128||(x-(dir<0?348:516))*dir<0)n=0;   // only from the side seam, not a hanging belt end
     if(n&&n<=40){for(let k=1;k<=n;k++)paint((y*W+x+dir*k)*4);
      for(const k of[-1,0,n+1,n+2]){const j=(y*W+x+dir*k)*4;if(Math.min(o[j],o[j+1],o[j+2])>150&&at(hd,x+dir*k)<250)paint(j)}}}
    if(y>=520){ // paper showing between the trousers and the inside of the hand

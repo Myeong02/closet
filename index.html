@@ -64,7 +64,7 @@ const outer=['black','brown','khaki','olive'],den=['lblue','blue','indigo'],jean
 const I=(id,n,c,o={})=>({id,n,c,...o});
 const CAT={
 hair:['헤어',[I('part','가르마'),I('pomade','포마드'),I('guile','가일'),I('wet','웨트'),I('ivy','아이비리그'),I('hippie','히피'),I('wolf','울프')]],
-inner:['이너',[I('tee','헨리넥',inner),I('stripe','스트라이프',['navy','black','red','burgundy','olive','brown','orange']),I('turtle','목폴라'),I('check','체크 셔츠',['brown','gray']),I('chambray','샴브레이 셔츠'),I('oxford','옥스포드 셔츠',['white','skyblue','navy','black','red','orange','yellow','burgundy','cream','sand','gray','brown']),I('cardi','가디건',['gray','charcoal','black','brown','khaki','olive'],{hem:575,k:'crew',rib:1,p:'patch',btn:1}),I('knit','니트',['navy','vanilla','rose','mahogany','mint','orange','black','white','red','yellow','sand','gray','brown','fair','kstripe']),I('polar','하프집업',['brown','navy','black','gray','cream','sand','burgundy','red','orange','yellow','white'])]],
+inner:['이너',[I('tee','헨리넥',inner),I('stripe','스트라이프',['navy','black','red','burgundy','olive','brown','orange']),I('turtle','목폴라',['brown','navy','vanilla','rose','mahogany','mint','orange','black','white','red','yellow','sand','gray']),I('check','체크 셔츠',['brown','gray']),I('chambray','샴브레이 셔츠'),I('oxford','옥스포드 셔츠',['white','skyblue','navy','black','red','orange','yellow','burgundy','cream','sand','gray','brown']),I('cardi','가디건',['gray','charcoal','black','brown','khaki','olive'],{hem:575,k:'crew',rib:1,p:'patch',btn:1}),I('knit','니트',['navy','vanilla','rose','mahogany','mint','orange','black','white','red','yellow','sand','gray','brown','fair','kstripe']),I('polar','하프집업',['brown','navy','black','gray','cream','sand','burgundy','red','orange','yellow','white'])]],
 outer:['아우터',[I('none','없음'),I('double','더블라이더',['black','brown','khaki','olive']),I('g1','G-1',['brown','black','khaki','olive']),I('a2','A-2',['black','brown','khaki','olive']),I('sports','스포츠자켓',['brown','black','khaki','olive']),I('n2b','N-2B',['olive','black','brown','khaki']),I('single','싱글라이더',['black','brown','khaki','olive']),I('l2b','L-2B',['olive','black','brown','khaki'],{hem:555,k:'rib',rib:1,p:'slant',util:1,zip:1}),I('gobi','고비S',['black','brown','khaki','olive'],{hem:585,k:'stand',rib:1,p:'flap',hood:1,zip:1,bulk:9}),I('western','웨스턴 다운',['olive','black','brown','khaki'],{hem:570,k:'shirt',p:'flap',quilt:1,yoke:1,btn:1,bulk:8}),I('cotton','코튼 스포츠',['charcoal','black','brown','khaki','olive'],{hem:596,k:'shirt',p:'patch',btn:1,wash:1}),I('d1','데님 1',['indigo','blue','lblue'],{hem:545,k:'shirt',p:'one',pleat:1,btn:1,st:1}),I('d2','데님 2',['indigo','blue','lblue'],{hem:548,k:'shirt',p:'flap2',pleat:1,btn:1,st:1}),I('d3','웨스턴 데님',['blue','lblue','indigo'],{hem:548,k:'shirt',p:'flap2',vee:1,btn:1,st:1}),I('duffle','더플코트',['camel','navy','charcoal','black'],{hem:830}),I('harr','울 해링턴',['navy','black','khaki','olive','brown'],{hem:590}),I('deck','N-1',['olive','black','brown','khaki'],{hem:590}),I('m65','M-65',['black','khaki','olive','brown'],{hem:640})]],
 pants:['팬츠',[I('xx','제라도 301EXX',jean,{w:[1,1,1],cuff:1}),I('lvc','LVC 55501',jean,{w:[1.04,1.08,1.1],cuff:1}),I('517','리바이스 517',jean,{w:[.95,.9,1.3]}),I('chino','치노',['khaki','black','navy','olive'],{w:[1,.96,.93],crease:1}),I('fatigue','퍼티그',['olive','black','navy','khaki'],{w:[1.1,1.12,1.1],patch:1}),I('sweat','스웻 팬츠',sweat,{w:[1.08,1,.76],sweat:1})]],
 shoes:['슈즈',[I('chelsea','첼시 범부츠',['black', 'cherry', 'chestnut', 'gray'],{art:'chelsea',own:'black'}),I('beck','벡맨 9060',['black', 'cherry', 'chestnut', 'gray'],{art:'beck',own:'black'}),I('may','메이페어',['cherry', 'black', 'chestnut', 'gray'],{art:'mayfair',own:'cherry'}),I('tal','조셉트 TAL',['black', 'cherry', 'chestnut', 'gray'],{art:'tal',own:'black'}),I('porter','에버어그 포터',['chestnut', 'black', 'cherry', 'gray'],{art:'porter',own:'chestnut'}),I('nb','뉴발란스 992',['gray', 'black', 'cherry', 'chestnut'],{art:'nb',own:'gray'}),I('usn','USN 로퍼',['black', 'cherry', 'chestnut', 'gray'],{art:'usn',own:'black'})]],
@@ -164,7 +164,49 @@ function widenKnit(src,key){
  for(let y=0;y<H;y++){const f=1+.08*Math.min(1,Math.max(0,(y-250)/70));g.drawImage(src,0,y,W,1,431*(1-f),y,W*f,1)}
  return cache[key]=c}
 let k4={},fairImg,duffleHands,scarfImg={};
+// the turtleneck in another colour: ribs, folds and ink from the drawing, the silver anchor left alone
+function turtleArt(color){
+ const k='tn'+color;if(cache[k])return cache[k];
+ const c=cv(),g=c.getContext('2d');g.drawImage(k4.turtle,240,180);
+ const d=g.getImageData(0,0,W,H),o=d.data,t=rgb(C[color][1]),light=(t[0]*3+t[1]*6+t[2])/10;
+ for(let j=0;j<o.length;j+=4){if(!o[j+3])continue;const x=(j/4)%W,y=(j/4)/W|0,l=(o[j]*3+o[j+1]*6+o[j+2])/10;
+  if(l<48){o[j]=35;o[j+1]=26;o[j+2]=26;continue}
+  if(x>478&&x<503&&y>338&&y<370&&o[j]-o[j+2]<24&&l>60)continue;
+  const q=Math.pow(l/96,light>170?.8:1.25);for(let m=0;m<3;m++)o[j+m]=q<=1?t[m]*(.25+.75*q):t[m]+(255-t[m])*Math.min(1,q-1)*.45}
+ g.putImageData(d,0,0);return cache[k]=c}
+// what of the inner may show under a jacket: nothing below its hem, nothing past the sides of its body
+// the turtleneck's collar as far as it can rise inside a jacket: its rim under the chin and its two sides
+const NECK='M398 301L398 233Q402 226 408 233Q432 249 456 233Q462 226 466 233L466 301';
+function underCoat(over,id,key){
+ key+=id;if(cache[key])return cache[key];
+ const a=over.getContext('2d').getImageData(0,0,W,H).data,on=(x,y)=>a[(y*W+x)*4+3]>128;
+ const low=[];for(let x=338;x<=522;x++){let y=900;while(y>300&&!on(x,y))y--;low.push(y)}
+ const side=low.filter((v,i)=>(i<40||i>144)&&v>480).sort((p,q)=>p-q),hem=side.length?side[side.length>>1]:575;
+ const c=cv(),g=c.getContext('2d');g.fillStyle='#000';
+ // above the chest: only inside the jacket's own shoulders, plus the neck opening
+ const wide=id==='turtle',crew=['knit','tee','stripe'].includes(id),nl=wide?381:397,nr=wide?478:465;
+ if(wide)g.fill(new Path2D(NECK));
+ for(let y=crew?248:wide?300:150;y<420;y++){let l=300,r=560;while(l<r&&!on(l,y))l++;while(r>l&&!on(r,y))r--;
+  const a0=r>l&&l<425?l+1:nl,a1=r>l&&r>437?r-1:nr;g.fillRect(a0,y,a1-a0,1)}
+ for(let y=420;y<hem;y++){let l=338,r=522;
+  if(on(365,y)){let x=365;while(x>338&&on(x-1,y))x--;l=x}
+  if(on(495,y)){let x=495;while(x<522&&on(x+1,y))x++;r=x}
+  g.fillRect(l,y,r-l+1,1)}
+ // where the hem curves or lifts, follow it column by column
+ g.globalCompositeOperation='destination-out';
+ for(let x=338;x<=522;x++){const v=low[x-338];if(v>hem-30&&v<hem)g.fillRect(x,v-1,1,hem-v+2)}
+ return cache[key]=c}
+// fill small see-through spots that are closed in on all sides
+function plugHoles(c,col){
+ const g=c.getContext('2d'),d=g.getImageData(0,0,W,H),o=d.data,seen=new Uint8Array(W*H),t=rgb(col);
+ for(let y=200;y<700;y++)for(let x=300;x<565;x++){const s0=y*W+x;if(seen[s0]||o[s0*4+3]>200)continue;
+  const st=[s0],px=[];seen[s0]=1;let big=false;
+  while(st.length){const i=st.pop();px.push(i);if(px.length>160){big=true}
+   for(const j of[i-1,i+1,i-W,i+W]){if(j<0||j>=W*H||seen[j]||o[j*4+3]>200)continue;seen[j]=1;st.push(j)}}
+  if(!big)for(const i of px){const a=o[i*4+3]/255;for(let m=0;m<3;m++)o[i*4+m]=o[i*4+m]*a+t[m]*(1-a);o[i*4+3]=255}}
+ g.putImageData(d,0,0)}
 function innerArt(it,color){
+ if(it.id==='turtle'&&color&&color!=='brown')return turtleArt(color);
  const art=it.id==='turtle'?'turtle':it.id==='check'?(color==='gray'?'chkg':'chkb'):it.id==='knit'&&color==='kstripe'?'kst':null;
  if(art){const k='k4'+art;if(!cache[k]){const c=cv();c.getContext('2d').drawImage(k4[art],240,180);cache[k]=c}return cache[k]}
  if(it.id==='knit'&&color==='fair'){const k='fairArt';if(!cache[k]){const c=cv();c.getContext('2d').drawImage(fairImg,240,180);cache[k]=c}return cache[k]}
@@ -495,7 +537,16 @@ function compose(g){
    const s=cv(),q=s.getContext('2d'),d=q.createImageData(W,H);for(let i=0;i<W*H;i++){const j=i*4,r=base[j],gg=base[j+1],b=base[j+2];const skin=r-b>28&&r>200&&(r*3+gg*6+b)/10>150;if(skin)for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const n=(i+dy*W+dx)*4;if(base[n+2]-base[n]<6||base[n]>120){d.data[n]=base[n];d.data[n+1]=base[n+1];d.data[n+2]=base[n+2];d.data[n+3]=base[n+3]}}}
    q.putImageData(d,0,0);g.drawImage(s,0,0); return c})());
  if(['chino','fatigue','xx','lvc','517','sweat'].includes(S.pants[0])&&S.heavy[0]!=='duffle')q.drawImage(hands(),0,0);
- const inn=layer('inner',S.inner[0],()=>innerArt(it('inner'),S.inner[1]));q.save();if(coat()!=='none'){q.beginPath();if(outerImg[coat()])q.clip(new Path2D('M372 180H490V300H522V1152H338V300H372Z'));else{q.rect(338,0,184,H);q.clip()}}q.drawImage(inn,0,0);q.restore();
+ const mid=S.outer[0]!=='none'&&layer('outer',S.outer[0],()=>outerArt(it('outer'),S.outer[1]));
+ const top=S.heavy[0]!=='none'&&layer('heavy',S.heavy[0],()=>outerArt(it('heavy'),S.heavy[1]));
+ const over=top||mid;
+ if(over&&(top?S.heavy[0]:S.outer[0])==='d3'&&!over.plugged){plugHoles(over,'#d9d4c8');over.plugged=1}
+ const inn=layer('inner',S.inner[0],()=>innerArt(it('inner'),S.inner[1])); let inShow=inn;
+ if(over){inShow=cv();const g=inShow.getContext('2d');g.drawImage(inn,0,0);g.globalCompositeOperation='destination-in';
+  g.drawImage(underCoat(over,S.inner[0],'uc'+(top?'h'+S.heavy:'o'+S.outer)+(custom[top?'heavy:'+S.heavy[0]:'outer:'+S.outer[0]]?'c':'')),0,0);
+  // the turtleneck's collar gets its ink edge back where it was trimmed to the neck
+  if(S.inner[0]==='turtle'){g.globalCompositeOperation='source-atop';g.fillStyle=INK;g.strokeStyle=INK;g.lineWidth=4;g.stroke(new Path2D(NECK));g.globalCompositeOperation='source-over'}}
+ q.save();if(coat()!=='none'){q.beginPath();if(outerImg[coat()])q.clip(new Path2D('M372 180H490V300H522V1152H338V300H372Z'));else{q.rect(338,0,184,H);q.clip()}}q.drawImage(inShow,0,0);q.restore();
  if(A.belt&&S.pants[0]!=='sweat'&&S.inner[0]!=='knit'&&S.inner[0]!=='polar'&&S.inner[0]!=='cardi'&&S.inner[0]!=='turtle'){
   const p=S.pants[0],w=!custom['pants:'+p]&&waistImg[p];
   if(w){q.drawImage(wornBelt(p,A.belt),0,0);
@@ -513,9 +564,6 @@ function compose(g){
   // under a jacket only the part around the neck may rise above its shoulders
   if(coat()!=='none')q.clip(new Path2D('M393 180H469L473 244L500 300V660H360V300L389 244Z'));
   q.drawImage(scarfImg[A.scarf],240,180);q.restore()}
- const mid=S.outer[0]!=='none'&&layer('outer',S.outer[0],()=>outerArt(it('outer'),S.outer[1]));
- const top=S.heavy[0]!=='none'&&layer('heavy',S.heavy[0],()=>outerArt(it('heavy'),S.heavy[1]));
- const over=top||mid;
  if(over)q.drawImage(over,0,0);
  // behind the duffle: the lining inside the hood and between the skirts, only where nothing else is
  if(S.heavy[0]==='duffle'&&!custom['heavy:duffle']){const h=shade(C[S.heavy[1]||'camel'][1],.72);q.globalCompositeOperation='destination-over';

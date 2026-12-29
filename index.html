@@ -708,7 +708,7 @@ function draw(keep){const g=stage.getContext('2d'),o=BG[bg];g.setTransform(1,0,0
 // both applied to the finished figure in one resample. The background is not touched.
 const PW=432,PH=1085,FLOOR=1083,BNECK=205,TOPY=18,OUTF=1078,SHOW=.92;
 let GEN='m',BODY={h:173,w:70},PMAP=null,PKEY='';
-const BDEF={m:{h:173,w:70,hr:[160,190],wr:[55,95],key:'closetBody'},f:{h:162,w:52,hr:[150,180],wr:[40,80],key:'closetBodyF'}},BODIES={m:{h:173,w:70},f:{h:162,w:52}};
+const BDEF={m:{h:173,w:70,hr:[160,190],wr:[55,95],key:'closetBody'},f:{h:163,w:50,hr:[150,180],wr:[40,80],key:'closetBodyF'}},BODIES={m:{h:173,w:70},f:{h:163,w:50}};
 let bodyShow=()=>{};
 const sm3=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
 const bodyScale=h=>({sb:SHOW*h/173,sh:SHOW*Math.pow(h/173,.35)});

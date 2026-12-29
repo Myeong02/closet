@@ -697,24 +697,68 @@ function compose(g){
  if(A.cap)CAP(q);
  g.drawImage(c,0,0)}
 const VIEW=[214,40,432,1085];
-function draw(){const g=stage.getContext('2d'),o=BG[bg];g.setTransform(1,0,0,1,-VIEW[0],-VIEW[1]);
+function draw(keep){const g=stage.getContext('2d'),o=BG[bg];g.setTransform(1,0,0,1,-VIEW[0],-VIEW[1]);
  g.fillStyle=o[0];g.fillRect(0,0,W,H);g.fillStyle=o[1];g.fillRect(0,1075,W,77);
- if(bg){g.fillStyle='rgba(0,0,0,.14)';g.beginPath();g.ellipse(430,1096,150,13,0,0,7);g.fill()}
- compose(g);proportion(g)}
-// 7-head proportion: a slightly smaller head and a touch more leg, applied to the finished picture.
-// Total height, shoes and floor stay where they were.
-const PW=432,PN=940;let PMAP=null;
-function proportion(g){
- if(!PMAP){PMAP=new Float32Array(PW*PN*2);const K=.94,D=10,
-  ss=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
-  for(let y=0,i=0;y<PN;y++){const ly=y<680-D?y+D:680+(y-(680-D))*260/(260+D);
-   for(let x=0;x<PW;x++){const k=1+(K-1)*(1-ss(184,238,ly))*(1-ss(78,112,Math.abs(x-216)));
-    PMAP[i++]=216+(x-216)/k;PMAP[i++]=200+(ly-200)/k}}}
- const img=g.getImageData(0,0,PW,PN+2),o=img.data,src=o.slice();
- for(let y=0,i=0,j=0;y<PN;y++)for(let x=0;x<PW;x++,j+=4){
-  const sx=Math.min(PW-1.001,Math.max(0,PMAP[i++])),sy=Math.max(0,PMAP[i++]),x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0,p=(y0*PW+x0)*4,q=p+PW*4;
-  for(let c=0;c<4;c++)o[j+c]=(src[p+c]*(1-fx)+src[p+4+c]*fx)*(1-fy)+(src[q+c]*(1-fx)+src[q+4+c]*fx)*fy}
- g.putImageData(img,0,0)}
+ if(bg){g.fillStyle='rgba(0,0,0,.14)';g.beginPath();g.ellipse(430,1096,150*Math.pow(girth(BODY),.8),13,0,0,7);g.fill()}
+ ruler(g);figure(g,keep===true)}
+// 7-head proportion (slightly smaller head, a touch more leg) and then the body set by height and weight,
+// both applied to the finished figure in one resample. The background is not touched.
+const PW=432,PH=1085,FLOOR=1083,BNECK=205,TOPY=18,OUTF=1078,SHOW=.92;
+let BODY={h:173,w:70},PMAP=null,PKEY='';
+const sm3=(a,b,v)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));return t*t*(3-2*t)};
+const bodyScale=h=>({sb:SHOW*h/173,sh:SHOW*Math.pow(h/173,.35)});
+const headTop=h=>{const{sb,sh}=bodyScale(h);return OUTF-sb*(FLOOR-BNECK)-sh*(BNECK-TOPY)};
+const girth=b=>Math.sqrt((b.w/70)/(b.h/173));
+// how strongly each height on the body reacts to weight
+const REG=[[BNECK,.45],[265,.7],[350,.9],[470,1.25],[545,1.35],[630,1.1],[750,1],[900,.8],[1000,.4],[1085,.3]];
+const reg=y=>{if(y<=REG[0][0])return REG[0][1];for(let i=1;i<REG.length;i++)if(y<=REG[i][0]){const[a,p]=REG[i-1],[b,q]=REG[i];return p+(q-p)*(y-a)/(b-a)}return REG[REG.length-1][1]};
+function buildMap(){
+ const{sb,sh}=bodyScale(BODY.h),G=girth(BODY),neckOut=OUTF-sb*(FLOOR-BNECK),K=.94,D=10,T=78;
+ const M=new Float32Array(PW*PH*2);
+ for(let y=0,i=0;y<PH;y++){
+  const py=y>=neckOut?FLOOR-(OUTF-y)/sb:BNECK-(neckOut-y)/sh;
+  const head=1-sm3(BNECK-25,BNECK+35,py),torso=SHOW*Math.pow(G,reg(py)),hk=sh*Math.pow(G,.2),kt=torso+(hk-torso)*head;
+  const arm=sm3(265,330,py)*(1-sm3(640,690,py)),ka=kt+(SHOW*Math.pow(G,.6)-kt)*arm;
+  for(let x=0;x<PW;x++){
+   const o=x-216,a=Math.abs(o),edge=T*kt,px=216+Math.sign(o)*(a<=edge?a/kt:T+(a-edge)/ka);
+   let sx=px,sy=py;
+   if(py<940){const ly=py<680-D?py+D:680+(py-(680-D))*260/(260+D),k=1+(K-1)*(1-sm3(184,238,ly))*(1-sm3(78,112,Math.abs(px-216)));sx=216+(px-216)/k;sy=200+(ly-200)/k}
+   M[i++]=sx;M[i++]=sy}}
+ return M}
+let figC=null,SRC=null;
+function figure(g,keep){
+ const key=BODY.h+'/'+BODY.w;if(key!==PKEY){PMAP=buildMap();PKEY=key}
+ if(!figC){figC=cv(PW,PH)}
+ const f=figC.getContext('2d',{willReadFrequently:true});// while a body slider moves, the outfit is unchanged, so its pixels are reused
+ if(!keep||!SRC){f.setTransform(1,0,0,1,0,0);f.clearRect(0,0,PW,PH);f.setTransform(1,0,0,1,-VIEW[0],-VIEW[1]);compose(f);SRC=f.getImageData(0,0,PW,PH).data}
+ const src=SRC,img=f.createImageData(PW,PH),o=img.data;
+ for(let j=0,i=0;j<o.length;j+=4){
+  const sx=PMAP[i++],sy=PMAP[i++];if(sx<0||sy<0||sx>=PW-1||sy>=PH-1)continue;
+  const x0=sx|0,y0=sy|0,fx=sx-x0,fy=sy-y0,p=(y0*PW+x0)*4,q=p+PW*4;
+  const a=src[p+3]*(1-fx)*(1-fy),b=src[p+7]*fx*(1-fy),c=src[q+3]*(1-fx)*fy,d=src[q+7]*fx*fy,A=a+b+c+d;if(A<.5)continue;
+  for(let n=0;n<3;n++)o[j+n]=(src[p+n]*a+src[p+4+n]*b+src[q+n]*c+src[q+4+n]*d)/A;
+  o[j+3]=A}
+ f.putImageData(img,0,0);g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(figC,0,0);g.restore()}
+// height marks at the left edge, so a change of height can be seen
+function ruler(g){
+ g.save();g.setTransform(1,0,0,1,0,0);g.font='bold 20px system-ui';g.textBaseline='middle';
+ for(const h of[160,170,180,190]){if(Math.abs(h-BODY.h)<4)continue;const y=headTop(h);g.fillStyle='rgba(122,113,101,.55)';g.fillRect(0,y,14,2);g.fillText(h,18,y+1)}
+ const y=headTop(BODY.h);g.fillStyle='#8a3b22';g.fillRect(0,y-1,26,4);g.fillText(BODY.h,30,y+1);g.restore()}
+function bodyUI(){
+ try{const v=JSON.parse(localStorage.getItem('closetBody'));if(v&&v.h>=160&&v.h<=190&&v.w>=55&&v.w<=95)BODY={h:+v.h,w:+v.w}}catch(e){}
+ const css=document.createElement('style');
+ css.textContent='#body{border-top:1px solid var(--line);padding:6px 12px 8px}#body[hidden]{display:none}#body label{display:grid;grid-template-columns:44px 1fr 56px;align-items:center;gap:8px;font-size:13px}#body input{width:100%;height:30px;accent-color:var(--acc)}#body output{text-align:right;font-weight:700}#body button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font:12px system-ui;color:var(--ink)}#body small{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:11px}';
+ document.head.appendChild(css);
+ const box=document.createElement('div');box.id='body';box.hidden=true;
+ box.innerHTML='<label>키<input id="bh" type="range" min="160" max="190"><output></output></label><label>몸무게<input id="bw" type="range" min="55" max="95"><output></output></label><small>그림으로 보는 대략적인 체형이에요<button type="button">173 · 70으로</button></small>';
+ const bar=document.querySelector('.bar'),btn=document.createElement('button');btn.id='bodyBtn';btn.textContent='체형';bar.appendChild(btn);bar.parentNode.insertBefore(box,bar);
+ const[h,w]=box.querySelectorAll('input'),[oh,ow]=box.querySelectorAll('output'),sm=document.querySelector('header small');let wait=0;
+ const show=()=>{h.value=BODY.h;w.value=BODY.w;oh.textContent=BODY.h+'cm';ow.textContent=BODY.w+'kg';sm.textContent=`AMEKAJI · ${BODY.h}cm / ${BODY.w}kg`};
+ const apply=()=>{show();try{localStorage.setItem('closetBody',JSON.stringify(BODY))}catch(e){}if(!wait)wait=requestAnimationFrame(()=>{wait=0;draw(true)})};
+ h.oninput=()=>{BODY.h=+h.value;apply()};w.oninput=()=>{BODY.w=+w.value;apply()};
+ box.querySelector('button').onclick=()=>{BODY={h:173,w:70};apply()};
+ btn.onclick=()=>{box.hidden=!box.hidden};
+ show()}
 const sel=(k,id)=>k!=='acc'?S[k][0]===id:['cap','watch','tattoo'].includes(id)?!!S.acc[id]:S.acc.belt===id||S.acc.tie===id||S.acc.scarf===id;
 const tc={};
 function thumb(k,i){
@@ -764,6 +808,7 @@ async function start(){
  for(const n of['henleyWhite','henleyGray'])setImg[n]=deKhaki(setImg[n]);
  try{const v=JSON.parse(localStorage.getItem('closetLook2'));if(v&&find('inner',v.inner[0])){if(!find('pants',v.pants[0]))v.pants=['xx','indigo'];if(!v.heavy)v.heavy=['none'];if(HEAVY.includes(v.outer[0])){v.heavy=v.outer;v.outer=['none']}if(v.outer[0]==='cardi'){v.inner=v.outer;v.outer=['none']}v.acc=onlyBelt(v.acc);S=v}}catch(e){}
  try{for(const[k,v]of Object.entries(JSON.parse(localStorage.getItem('closetImg2')||'{}'))){const c=cv();c.getContext('2d').drawImage(await load(v),0,0);custom[k]=c}}catch(e){}
+ bodyUI();
  tabs.onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.t;msg.textContent='';ui()}};
  grid.onclick=e=>{const b=e.target.closest('button');if(b){push();choose(tab,b.dataset.i);ui()}};
  colors.onclick=e=>{const b=e.target.closest('button');if(b){push();S[tab][1]=b.dataset.c;ui()}};
